@@ -142,13 +142,32 @@ def setUp(config):
     def set_animation(event):
         # Number keys 1..9 ask the sequencer to switch to that entry in the
         # manifest workList. The sequencer owns the list; we just send the key.
-        if event.char and event.char.isdigit():
-            pieceLogger(f" >> key {event.char} -> sequencer", 6)
-            sequencer_link.notify_sequencer(config, f"key:{event.char}")
+        pieceLogger(f" >> key event: keysym={event.keysym!r} char={event.char!r}", 6)
+        # keysym catches numpad digits too ("KP_1"), which on Linux can arrive
+        # with an empty char depending on NumLock
+        digit = event.keysym[-1] if event.keysym and event.keysym[-1].isdigit() else ""
+        if digit:
+            sent = sequencer_link.notify_sequencer(config, f"key:{digit}")
+            pieceLogger(f" >> key {digit} -> sequencer port {getattr(config, 'sequencerPort', None)} sent={sent}", 6)
+
+    def grab_focus():
+        # On Linux window managers focus_force() is ignored until the window is
+        # actually mapped, so (re)request it once it is on screen
+        root.lift()
+        root.focus_force()
+        config.cnvs.focus_set()
 
     try:
+        pieceLogger(
+            f" >> key control: partOfKeyControlledConfig={getattr(config, 'partOfKeyControlledConfig', None)} "
+            f"sequencerPort={getattr(config, 'sequencerPort', None)}",
+            6,
+        )
         if getattr(config, "partOfKeyControlledConfig", False):
-            root.bind("<KeyRelease>", set_animation)
+            # bind_all so keys reach us whichever widget inside the window has focus
+            root.bind_all("<KeyRelease>", set_animation)
+            root.bind("<Map>", lambda e: root.after(200, grab_focus))
+            root.after(500, grab_focus)
     except Exception as e :
         pieceLogger(e)
         config.partOfKeyControlledConfig =  False

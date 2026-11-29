@@ -20,6 +20,7 @@ from PIL import (
 )
 
 from modules.configuration import ArtWorkConfig, pieceLogger
+from modules import sequencer_link
 from modules.filters import ditherFilter
 from modules.filters import pixelSort
 from modules.filters import colorSeparator
@@ -135,9 +136,22 @@ def setUp(config):
         height=config.screenHeight + buff,
     )
 
-    if config.saveToFile:
-        root.bind("<Key>", key_handler, config)
+    # if config.saveToFile:
+    #     root.bind("<Key>", key_handler, config)
 
+    def set_animation(event):
+        # Number keys 1..9 ask the sequencer to switch to that entry in the
+        # manifest workList. The sequencer owns the list; we just send the key.
+        if event.char and event.char.isdigit():
+            pieceLogger(f" >> key {event.char} -> sequencer", 6)
+            sequencer_link.notify_sequencer(config, f"key:{event.char}")
+
+    try:
+        if getattr(config, "partOfKeyControlledConfig", False):
+            root.bind("<KeyRelease>", set_animation)
+    except Exception as e :
+        pieceLogger(e)
+        config.partOfKeyControlledConfig =  False
     # cnvs2 = tk.Canvas(root, width=config.screenWidth + buff, height=config.screenHeight + buff, border=-4)
     # config.cnvs2 = cnvs2
     # config.cnvs2.create_rectangle(0, 0, config.screenWidth + buff, config.screenHeight + buff, fill="black")
@@ -161,6 +175,8 @@ def setUp(config):
 
     root.after(100, startWork)
     root.call("wm", "attributes", ".", "-topmost", "1")
+    # added for key-event captures
+    root.focus_force()
     root.mainloop()
 
 

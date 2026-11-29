@@ -21,12 +21,13 @@ from PIL import (
     ImageFont,
     ImageOps,
 )
-from modules import configuration
+from modules import configuration, sequencer_link
 from modules.rendering import appWindow
 from modules.configuration import bcolors, pieceLogger
 
 import subprocess
 from subprocess import check_output
+from multiprocessing import Process, Queue
 
 """
 This file runs as a daemon to mange the sequence of players
@@ -50,10 +51,43 @@ def timeChecker(sequenceConfig, config):
     #     + bcolors.ENDC
     # )
 
+    # Key-controlled sequences only auto-launch the first piece; after that,
+    # pieces change only when a player sends a key (see _handle_player_message)
+    if sequenceConfig.partOfKeyControlledConfig and sequenceConfig.playCount > 0:
+        return
+
     if sequenceConfig.currentTime - sequenceConfig.startTime > sequenceConfig.currentPieceDuration:
-        _select_next_piece(sequenceConfig)
-        _launch_next_player(sequenceConfig)
+        work = _select_next_piece(sequenceConfig)
+        _launch_next_player(sequenceConfig, work)
         _kill_old_players(sequenceConfig)
+
+
+def _handle_player_message(sequenceConfig, message):
+    """A player called back. Currently: "key:<n>" -> play workList[n-1] from the manifest."""
+    pieceLogger(f"Sequencer received from player: {message}", 6, True)
+
+    if not message.startswith("key:"):
+        return
+
+    try:
+        index = int(message.split(":", 1)[1]) - 1
+    except ValueError:
+        return
+
+    if not 0 <= index < len(sequenceConfig.workList):
+        pieceLogger(f"Sequencer: no workList entry for {message}", 1)
+        return
+
+    work = sequenceConfig.workList[index]
+    pieceLogger(f"Sequencer: key-selected piece {index}: {work}", 6, True)
+
+    # restart the clock with this piece's own min/max duration, and (in-order mode)
+    # carry on the sequence from here
+    sequenceConfig.startTime = time.time()
+    sequenceConfig.currentPieceDuration = round(random.uniform(work[1], work[2]))
+    sequenceConfig.playOrder = index
+    _launch_next_player(sequenceConfig, work)
+    _kill_old_players(sequenceConfig)
 
 
 def _select_next_piece(sequenceConfig):
@@ -69,27 +103,24 @@ def _select_next_piece(sequenceConfig):
     pieceLogger(f"Piece Playing is: {pieceToPlay} {work}", 6, True)
 
     sequenceConfig.currentPieceDuration = round(random.uniform(work[1], work[2]))
+    return work
 
 
-def _launch_next_player(sequenceConfig):
+def _launch_next_player(sequenceConfig, work):
     scriptsPath = f"{os.path.dirname(__file__)}/"
-    pieceToPlay = sequenceConfig.playOrder if sequenceConfig.playInOrder else random.randrange(len(sequenceConfig.workList))
-    work = sequenceConfig.workList[pieceToPlay]
-
-    brightnessOverrideString = f"{work[3]}" if work[3] else ""
-    # commandString = "player.py"
     commandString = f"{scriptsPath}player.py"
-    arg1 = "-cfg"
-    arg2 = f"{work[0]}"
-    arg4 = brightnessOverrideString
 
-    pieceLogger("Sequencer is calling : " + commandString, 6, True)
+    cmd = ["python3", commandString, "-cfg", f"{work[0]}"]
+    if work[3]:
+        cmd += ["-brightnessOverride", f"{work[3]}"]
+    if sequenceConfig.partOfKeyControlledConfig:
+        cmd += ["-partOfKeyControlledConfig", "True"]
+        if sequenceConfig.controlPort:
+            # lets the player call back to us (see modules/sequencer_link.py)
+            cmd += ["-sequencerPort", str(sequenceConfig.controlPort)]
 
-    if arg4 != "":
-        arg3 = "-brightnessOverride"
-        subprocess.Popen(["python3", commandString, arg1, arg2, arg3, arg4])
-    else:
-        subprocess.Popen(["python3", commandString, arg1, arg2])
+    pieceLogger("Sequencer is calling : " + " ".join(cmd[1:]), 6, True)
+    subprocess.Popen(cmd)
     sequenceConfig.playCount += 1
 
 
@@ -138,6 +169,7 @@ def loadWorkConfig(work, sequenceConfig):
     config.doingReload = False
     config.checkForConfigChanges = False
     config.brightnessOverride = work[3]
+    config.partOfKeyControlledConfig = sequenceConfig.partOfKeyControlledConfig
 
     config.renderImageFull = sequenceConfig.renderImageFull
     config.isRunning = True
@@ -165,7 +197,13 @@ def loadWorkConfig(work, sequenceConfig):
 
 def callBack(sequenceConfig, config):
     while True:
-        time.sleep(1)
+        if sequenceConfig.controlSocket is not None:
+            # blocks for up to 1s, but wakes immediately if a player calls back
+            message = sequencer_link.receive(sequenceConfig.controlSocket)
+            if message:
+                _handle_player_message(sequenceConfig, message)
+        else:
+            time.sleep(1)
         timeChecker(sequenceConfig, config)
 
 
@@ -184,6 +222,8 @@ def loadConfigFile():
         type=int,
         help="brightness param to override the config value (optional)",
     )
+
+    pieceLogger(parser.parse_args())
     return parser.parse_args()
 
 
@@ -225,13 +265,26 @@ def loadSequenceFile():
         sequenceConfig.fileNameRaw = args.cfg
 
         sequenceConfig.playInOrder = workconfig.getboolean("displayconfig", "playInOrder")
-        sequenceConfig.playOrder = 0
+        # _select_next_piece advances before picking, so start at -1 to open on the first entry
+        sequenceConfig.playOrder = -1
 
         sequenceConfig.workListManifest = list(workconfig.get("displayconfig", "workList").split(","))
         sequenceConfig.currentPieceDuration = 1
         sequenceConfig.playCount = 0
 
         sequenceConfig.workList = []
+
+        sequenceConfig.controlSocket = None
+        sequenceConfig.controlPort = None
+        sequenceConfig.partOfKeyControlledConfig = workconfig.getboolean("displayconfig", "partOfKeyControlledConfig", fallback=False)
+        if sequenceConfig.partOfKeyControlledConfig:
+            try:
+                # number keys 1..9 in a player select workList entries (see _handle_player_message)
+                sequenceConfig.controlSocket, sequenceConfig.controlPort = sequencer_link.open_listener()
+                pieceLogger(f"Sequencer listening for players on port {sequenceConfig.controlPort}", 6, True)
+            except Exception as e:
+                pieceLogger(e, 1)
+                sequenceConfig.partOfKeyControlledConfig = False
 
         for w in sequenceConfig.workListManifest:
             work = workconfig.get(w, "work")
@@ -243,7 +296,7 @@ def loadSequenceFile():
                 pieceLogger(f" ==> brightnessOverride not defined {e} ", 1)
                 brightnessOverride = None
 
-            sequenceConfig.workList.append([work, minDuration, maxDuration, brightnessOverride])
+            sequenceConfig.workList.append([work, minDuration, maxDuration, brightnessOverride, sequenceConfig.partOfKeyControlledConfig])
 
         pieceLogger("WorkList:", 6, True)
         pieceLogger(sequenceConfig.workList, 6, False)

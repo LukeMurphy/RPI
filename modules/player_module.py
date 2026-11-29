@@ -4,6 +4,7 @@ import importlib
 import random
 import time
 import threading
+import configparser
 
 import PIL.Image
 from modules.configuration import bcolors
@@ -49,7 +50,7 @@ class TopDirector:
 
 def _configure_ReMapping(config, workconfig):
     """Configures image remapping settings."""
-  
+
     try:
         _initialBlockSectionRemapping(workconfig, config)
     except Exception as e:
@@ -164,26 +165,25 @@ def _configure_ReMapping(config, workconfig):
         pieceLogger(f" ** {e}", 1)
         config.remapImageBlockSection7Rotation = 0
 
-
     _specialShiftBlockRemapping(workconfig, config)
 
 
 def _specialShiftBlockRemapping(workconfig, config):
     # remapImageBlockShift
-    for i in range(1,7) :
-        _suff= ""
+    for i in range(1, 7):
+        _suff = ""
         if i > 1:
             _suff = str(i)
-        _remapImageBlockShift = workconfig.getboolean("displayconfig", f"remapImageBlockShift{_suff}", fallback = False)
+        _remapImageBlockShift = workconfig.getboolean("displayconfig", f"remapImageBlockShift{_suff}", fallback=False)
         setattr(config, f"remapImageBlockShift{_suff}", _remapImageBlockShift)
         pieceLogger(f" >> remapImageBlockShift{_suff} {_remapImageBlockShift}", 3)
 
-        if _remapImageBlockShift :
-            _remapImageBlockShiftSection = workconfig.get("displayconfig", f"remapImageBlockShiftSection{_suff}", fallback = "").split(",")
+        if _remapImageBlockShift:
+            _remapImageBlockShiftSection = workconfig.get("displayconfig", f"remapImageBlockShiftSection{_suff}", fallback="").split(",")
             _remapImageBlockShiftSection = tuple(int(i) for i in _remapImageBlockShiftSection)
-            _remapImageBlockShiftDestination = workconfig.get("displayconfig", f"remapImageBlockShiftDestination{_suff}", fallback = "").split(",")
+            _remapImageBlockShiftDestination = workconfig.get("displayconfig", f"remapImageBlockShiftDestination{_suff}", fallback="").split(",")
             _remapImageBlockShiftDestination = tuple(int(i) for i in _remapImageBlockShiftDestination)
-            _remapImageBlockShiftStableSection = workconfig.get("displayconfig", f"remapImageBlockShiftStableSection{_suff}", fallback = "").split(",")
+            _remapImageBlockShiftStableSection = workconfig.get("displayconfig", f"remapImageBlockShiftStableSection{_suff}", fallback="").split(",")
             _remapImageBlockShiftStableSection = tuple(int(i) for i in _remapImageBlockShiftStableSection)
             setattr(config, f"remapImageBlockShift{_suff}Section", _remapImageBlockShiftSection)
             setattr(config, f"remapImageBlockShift{_suff}Destination", _remapImageBlockShiftDestination)
@@ -197,8 +197,8 @@ def _initialBlockSectionRemapping(workconfig, config):
     config.remapImageBlockDestination = workconfig.get("displayconfig", "remapImageBlockDestination").split(",")
     config.remapImageBlockDestination = tuple(int(i) for i in config.remapImageBlockDestination)
     config.filterRemap = True
-    
-    
+
+
 def configure(config, workconfig):
     """Configures the player based on the provided configuration."""
     global path, tempImage, threads, thrd
@@ -217,7 +217,6 @@ def configure(config, workconfig):
     _configure_tiles(config, workconfig)
     _configure_saving(config, workconfig)
     _load_work_module(config, workconfig)
-
 
 
 def _configure_base(config, workconfig):
@@ -337,7 +336,7 @@ def _load_work_module(config, workconfig):
     global work
     """Loads the work module."""
     config.work = workconfig.get("displayconfig", "work")
-    config.rendering = workconfig.get("displayconfig", "rendering", fallback ="hub")
+    config.rendering = workconfig.get("displayconfig", "rendering", fallback="hub")
     config.overallResize = workconfig.getboolean("displayconfig", "overallResize", fallback=False)
 
     pieceLogger(f" >> ** modules.player.py is Loading: {config.work}", 3, True)
@@ -428,8 +427,8 @@ def _configureAnimationWindow(work, rendererModule):
     work.config.rotationTrailing = work.workConfig.getboolean("displayconfig", "rotationTrailing", fallback=True)
     work.config.fullRotation = work.workConfig.getboolean("displayconfig", "fullRotation", fallback=True)
     work.config.canvasWidth = int(work.workConfig.get("displayconfig", "canvasWidth"))
-    work.config.canvasHeight = int(work.workConfig.get("displayconfig", "canvasHeight"))    
-    # This is a special override for certain pieces where the dither mapping interacts with the 
+    work.config.canvasHeight = int(work.workConfig.get("displayconfig", "canvasHeight"))
+    # This is a special override for certain pieces where the dither mapping interacts with the
     # remapping of sections of the image
     work.config.applyDitherBeforeRemapping = False
 
@@ -536,7 +535,6 @@ def renderUsingFFMPEG(work):
     work.config.actualScreenWidth = int(work.workConfig.get("displayconfig", "actualScreenWidth"))
     work.config.canvasWidth = int(work.workConfig.get("displayconfig", "canvasWidth"))
     work.config.canvasHeight = int(work.workConfig.get("displayconfig", "canvasHeight"))
-    
 
     r = rendertofile
     r.config = work.config
@@ -554,6 +552,3 @@ def renderUsingFFMPEG(work):
     work.main(False)
 
     r.setUp(r.mode)
-
-
-

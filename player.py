@@ -48,6 +48,22 @@ parser.add_argument(
     required=False,
     help="brightness param to override the config value (optional)",
 )
+parser.add_argument(
+    "-partOfKeyControlledConfig",
+    # NB: type=bool would turn the string "False" into True
+    type=lambda s: str(s).strip().lower() in ("true", "1", "yes"),
+    default=False,
+    required=False,
+    help="indicates piece is part of sequence and can be key-controlled (optional)",
+)
+parser.add_argument(
+    "-sequencerPort",
+    type=int,
+    required=False,
+    help="localhost UDP port of the sequencer that launched this player, for callbacks (optional)",
+)
+
+
 args = parser.parse_args()
 
 
@@ -156,6 +172,9 @@ def _parseArgs(config, loadFromArguments):
     # code frome web overrides come in as xx/100
     if args.brightnessOverride is not None:
         _brightnessOverrideConfigs(config)
+
+    config.partOfKeyControlledConfig = args.partOfKeyControlledConfig
+    config.sequencerPort = args.sequencerPort
 
     f = os.path.getmtime(argument)
     config.delta = int((config.startTime - f))

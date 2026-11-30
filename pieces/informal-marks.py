@@ -261,9 +261,9 @@ def generateMark(col, row, _lastX, _lastY, _drawingHeight, _skipMark, _markType=
         informalLine.noiseY = random.uniform(imMngr.scribbleNoiseYRange[0], imMngr.scribbleNoiseYRange[1])
         informalLine.lineColor = setLineColor()
         if random.random() < imMngr.scribbleAltColorProb:
-            informalLine.lineColor = (int(random.uniform(40, 255)), 6, 30, 60)
+            informalLine.lineColor = (int(random.uniform(int(40 * config.brightness), int(255 * config.brightness))), 6, 30, 60)
         if random.random() < imMngr.scribbleAltColorProb:
-            _tVal = int(random.uniform(40, 255))
+            _tVal = int(random.uniform(int(40 * config.brightness), int(255 * config.brightness)))
             informalLine.lineColor = (0, _tVal, _tVal, 60)
         if random.random() < imMngr.scribbleSkipMarksProb:
             _skipMark = True
@@ -296,9 +296,9 @@ def generateMark(col, row, _lastX, _lastY, _drawingHeight, _skipMark, _markType=
         informalLine.verticalMovementProb = imMngr.verticalMovementProb
         informalLine.lineColor = setLineColor()
         if random.random() < imMngr.marksAltColorProb:
-            informalLine.lineColor = (int(random.uniform(40, 255)), 6, 30, 60)
+            informalLine.lineColor = (int(random.uniform(int(40 * config.brightness), int(255 * config.brightness))), 6, 30, 60)
         if random.random() < imMngr.marksAltColorProb:
-            _tVal = int(random.uniform(40, 255))
+            _tVal = int(random.uniform(int(40 * config.brightness), int(255 * config.brightness)))
             informalLine.lineColor = (0, _tVal, _tVal, 60)
 
         if not _skipMark:
@@ -339,9 +339,9 @@ def generateMark(col, row, _lastX, _lastY, _drawingHeight, _skipMark, _markType=
             if i == 0:
                 informalLine.lineColor = setLineColor()
                 if random.random() < imMngr.marksAltColorProb:
-                    informalLine.lineColor = (int(random.uniform(40, 255)), 6, 30, 60)
+                    informalLine.lineColor = (int(random.uniform(int(40 * config.brightness), int(255 * config.brightness))), 6, 30, 60)
                 if random.random() < imMngr.marksAltColorProb:
-                    _tVal = int(random.uniform(40, 255))
+                    _tVal = int(random.uniform(int(40 * config.brightness), int(255 * config.brightness)))
                     informalLine.lineColor = (0, _tVal, _tVal, 60)
                 _clr = informalLine.lineColor
             else:

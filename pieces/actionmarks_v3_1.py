@@ -24,13 +24,14 @@ from modules.blanks_and_dither_rempping import BlanksAndDitherRemapping
 
 # ----------------------------------------------------#
 class MarksManager:
-    ''' Holds all the defaults and variables distinct from the main config'''
+    """Holds all the defaults and variables distinct from the main config"""
+
     def __init__(self, config):
         self.config = config
         self.activePalette = None
 
     def setUp(self, workConfig):
-        '''Loads the piece settings and all the palettes'''
+        """Loads the piece settings and all the palettes"""
         # ---- bundle path ----
         self.drawingBundle = workConfig.get("drawingField", "drawingBundle")
         self.assetPath = self.config.path
@@ -99,13 +100,11 @@ class MarksManager:
             _paletteCFGParser = workConfig
             _p = _pRaw.replace("\n", "")
 
-
-            if self.loadPalettesFromCfgFiles :
+            if self.loadPalettesFromCfgFiles:
                 _paletteCFGParser = configparser.ConfigParser()
                 _cfgFile = f"{self.assetPath}palettes/{_p}.cfg"
                 pieceLogger(_cfgFile)
                 _paletteCFGParser.read(_cfgFile)
-
 
             palette.bgBoxAlphaRange = tuple(
                 map(
@@ -210,6 +209,7 @@ class MarksManager:
             palette.dripProbablility = float(_paletteCFGParser.get(_p, "dripProbablility", fallback=0.0))
             palette.dripSpeedMin = float(_paletteCFGParser.get(_p, "dripSpeedMin", fallback=0.0))
             palette.dripSpeedMax = float(_paletteCFGParser.get(_p, "dripSpeedMax", fallback=0.0))
+            palette.brightness = float(_paletteCFGParser.get(_p, "brightness", fallback=config.brightness))
 
             pieceLogger(f"===> Loading palette: {palette.name}  Using enveloped line: {palette.drawLineAsEnvelope}")
             self.paletteSets.append(palette)
@@ -294,7 +294,8 @@ class MarksManager:
 
 
 class Palette:
-    ''' The colors, jitter, speed, outline, drip characteristics of the drawing painting'''
+    """The colors, jitter, speed, outline, drip characteristics of the drawing painting"""
+
     bgBoxAlphaRange = ()
     bgColorSets = []
     penColorSets = []
@@ -305,11 +306,11 @@ class Palette:
     name = ""
     textureName = ""
 
-    usebgBoxProb = .01
-    blendLevelRateBase = .01
-    clearCurrentDrawingProb = .0001
-    startNewLineProb = .01
-    startNewLineDelayRange = [1,10]
+    usebgBoxProb = 0.01
+    blendLevelRateBase = 0.01
+    clearCurrentDrawingProb = 0.0001
+    startNewLineProb = 0.01
+    startNewLineDelayRange = [1, 10]
 
     # jitter and roughing palette overrides
     doJitterProb = 0.0
@@ -331,34 +332,36 @@ class Palette:
     penSpeedMinVal = 1.0
     penSpeedMaxVal = 8.0
 
-    xOffsetRange = [0,0]
-    yOffsetRange = [0,0]
-    penAlphaRange = [100,200]
+    xOffsetRange = [0, 0]
+    yOffsetRange = [0, 0]
+    penAlphaRange = [100, 200]
 
     changePenColorWhileDrawingProb = 0.01
     drawLineAsEnvelope = True
     outlineStroke = False
-    outlineStrokeColor = (0,0,0,200)
+    outlineStrokeColor = (0, 0, 0, 200)
 
     dripWidthMax = 0.0
     dripLengthMax = 0.0
-    dripProbablility =0.0
-    dripSpeedMin =0.0
-    dripSpeedMax =0.0
-
+    dripProbablility = 0.0
+    dripSpeedMin = 0.0
+    dripSpeedMax = 0.0
+    brightness = 1.0
 
     def __init__(self):
         pass
 
 
 class Pen:
-    ''' The active drawing pen or brush or stylus'''
+    """The active drawing pen or brush or stylus"""
+
     def __init__(self):
         pass
 
 
 class Mark:
-    ''' The shape or character that the pen will draw or paint'''
+    """The shape or character that the pen will draw or paint"""
+
     lastAngle = 0
     angleDiffMax = 70
 
@@ -1412,7 +1415,12 @@ def glitchBox(
 def setBGColor():
 
     _bgColorSet = random.choice(mrksMngr.activePalette.bgColorSets)
-    mrksMngr.bgColor = colorutils.getRandomColorHSV(*_bgColorSet)
+    _adjustedBgColor = list(_bgColorSet)
+    _adjustedBgColor[4] *= config.brightness
+    _adjustedBgColor[5] *= config.brightness
+
+    pieceLogger(tuple(_adjustedBgColor))
+    mrksMngr.bgColor = colorutils.getRandomColorHSV(*tuple(_adjustedBgColor))
     # mrksMngr.bgColor = colorutils.getRandomColorHSV(*mrksMngr.activePalette.bgColor)
     # pieceLogger(f"New BGColor: mrksMngr.activePalette.bgColor {mrksMngr.activePalette.bgColor} --> mrksMngr.bgColor {mrksMngr.bgColor}")
 
@@ -1798,10 +1806,12 @@ def _load_texture_values(_tName):
     tex.rows = textureConfig.getint("texture", "texture_rows", fallback=64)
     tex.cols = textureConfig.getint("texture", "texture_cols", fallback=32)
     tex.rate = textureConfig.getint("texture", "texture_rate", fallback=2)
-    tex.base = textureConfig.getint("texture", "texture_base", fallback=125)
-    tex.clr_r = textureConfig.getint("texture", "texture_clr_r", fallback=40)
-    tex.clr_g = textureConfig.getint("texture", "texture_clr_g", fallback=40)
-    tex.clr_b = textureConfig.getint("texture", "texture_clr_b", fallback=240)
+
+    tex.base = int(config.brightness * textureConfig.getint("texture", "texture_base", fallback=125))
+    tex.clr_r = int(config.brightness * textureConfig.getint("texture", "texture_clr_r", fallback=40))
+    tex.clr_g = int(config.brightness * textureConfig.getint("texture", "texture_clr_g", fallback=40))
+    tex.clr_b = int(config.brightness * textureConfig.getint("texture", "texture_clr_b", fallback=240))
+    
     tex.skipProb = textureConfig.getfloat("texture", "texture_skipProb", fallback=0.7)
     tex.blur = textureConfig.getint("texture", "texture_blur", fallback=1)
     tex.xtick = textureConfig.getint("texture", "texture_xtick", fallback=0)

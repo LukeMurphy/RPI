@@ -8,11 +8,11 @@ from modules.configuration import pieceLogger
 
 
 class InformalLine:
-
     """
     lineType = 0 ==> straight lines
     lineType = 1 ==> scribble lines
     """
+
     lineType = 0
     points = 1
     pointPerLine = 3
@@ -26,7 +26,6 @@ class InformalLine:
     angle = 0
     direction = 0
     name = ""
-
 
     attenuating = False
     enlarging = False
@@ -221,7 +220,7 @@ class InformalLine:
 
         self.smooth_points = []
         self.curvedPoints = []
-        
+
         res = self.chaikins_corner_cutting(points, 2).tolist()
         self.smooth_points.extend((pt[0] + self.xOffset, pt[1] + self.yOffset) for pt in res)
         self.curvedPoints.extend((pt[0] + self.xOffset, pt[1] + self.yOffset) for pt in res)
@@ -337,7 +336,6 @@ class InformalLine:
         self.smoothPointsForDrawing = []
         self.smoothPointsForDrawing.extend([pt[0] + self.configxOffset, pt[1] + self.configyOffset] for pt in self.curvedPoints)
 
-
     def drawLinePoints(self):
 
         self.lastOrthoPoint = []
@@ -349,15 +347,16 @@ class InformalLine:
         _minY = 0
 
         for _row in pointsToDraw:
-            if _row[0] > _maxX : _maxX = _row[0]
-            if _row[1] > _maxY : _maxY = _row[1]
-            if _row[0] < _minX : _minX = _row[0]
-            if _row[1] < _minY : _minY = _row[1]
+            if _row[0] > _maxX:
+                _maxX = _row[0]
+            if _row[1] > _maxY:
+                _maxY = _row[1]
+            if _row[0] < _minX:
+                _minX = _row[0]
+            if _row[1] < _minY:
+                _minY = _row[1]
         # self.draw.rectangle((_minX, _minY, _maxX, _maxY),fill=None)
-        self.draw.rectangle((_minX, _minY, _minX + 2, _minY + 2),fill=(255,0,0,100))
-
-
-
+        self.draw.rectangle((_minX, _minY, _minX + 2, _minY + 2), fill=(255, 0, 0, 100))
 
         # self.draw.rectangle((0, 0, self.largestDim, self.largestDim), fill=(0, 0, 0, 0))
 
@@ -430,100 +429,100 @@ class InformalLine:
         # self.draw.line([_p1[0]-4, _p1[1]-4, _p1[0]+4, _p1[1]+4], fill=None, width=4)
         self.draw.line([_p1[0], _p1[1], _p2[0], _p2[1]], fill=tuple(fillClr), width=round(self.baseWidth))
 
-    def drawLinePolyEnvelope(self):
-        # Draw the shape
-        if self._p == 1:
-            pieceLogger(f"Drawing Line with: {self.name}")
+    # def drawLinePolyEnvelope(self):
+    #     # Draw the shape
+    #     if self._p == 1:
+    #         pieceLogger(f"Drawing Line with: {self.name}")
 
-        if self._p < len(self.smooth_points) and self._p > 0:
-            _p1 = self.smooth_points[self._p - 1]
-            _p2 = self.smooth_points[self._p]
-            _base = math.pi
-            if self.angle == 90:
-                _p1[0] = self.smooth_points[self._p - 1][1]
-                _p1[1] = self.smooth_points[self._p - 1][0]
-                _p2[0] = self.smooth_points[self._p][1]
-                _p2[1] = self.smooth_points[self._p][0]
-                _base = 0
+    #     if self._p < len(self.smooth_points) and self._p > 0:
+    #         _p1 = self.smooth_points[self._p - 1]
+    #         _p2 = self.smooth_points[self._p]
+    #         _base = math.pi
+    #         if self.angle == 90:
+    #             _p1[0] = self.smooth_points[self._p - 1][1]
+    #             _p1[1] = self.smooth_points[self._p - 1][0]
+    #             _p2[0] = self.smooth_points[self._p][1]
+    #             _p2[1] = self.smooth_points[self._p][0]
+    #             _base = 0
 
-            _dy = _p1[1] - _p2[1]
-            _dx = _p1[0] - _p2[0]
+    #         _dy = _p1[1] - _p2[1]
+    #         _dx = _p1[0] - _p2[0]
 
-            _orthoAngle = _base - math.atan2(_dy, _dx)
+    #         _orthoAngle = _base - math.atan2(_dy, _dx)
 
-            _angle = math.atan2(_dy, _dx) * 360 / math.pi
+    #         _angle = math.atan2(_dy, _dx) * 360 / math.pi
 
-            if _angle < 0:
-                _angle += 360
+    #         if _angle < 0:
+    #             _angle += 360
 
-            selfWidth = self._w
-            _lineColor = self.lineColor
+    #         selfWidth = self._w
+    #         _lineColor = self.lineColor
 
-            _sinOrthoAngle = math.sin(_orthoAngle)
-            _cosOrthoAngle = math.cos(_orthoAngle)
+    #         _sinOrthoAngle = math.sin(_orthoAngle)
+    #         _cosOrthoAngle = math.cos(_orthoAngle)
 
-            _orthoD = selfWidth / 2.2
+    #         _orthoD = selfWidth / 2.2
 
-            _orthoP1x = round(_orthoD * _sinOrthoAngle + _p1[0])
-            _orthoP1y = round(_orthoD * _cosOrthoAngle + _p1[1])
+    #         _orthoP1x = round(_orthoD * _sinOrthoAngle + _p1[0])
+    #         _orthoP1y = round(_orthoD * _cosOrthoAngle + _p1[1])
 
-            _orthoP2x = round(_orthoD * _sinOrthoAngle + _p2[0])
-            _orthoP2y = round(_orthoD * _cosOrthoAngle + _p2[1])
+    #         _orthoP2x = round(_orthoD * _sinOrthoAngle + _p2[0])
+    #         _orthoP2y = round(_orthoD * _cosOrthoAngle + _p2[1])
 
-            _orthoP3x = round(-_orthoD * _sinOrthoAngle + _p2[0])
-            _orthoP3y = round(-_orthoD * _cosOrthoAngle + _p2[1])
+    #         _orthoP3x = round(-_orthoD * _sinOrthoAngle + _p2[0])
+    #         _orthoP3y = round(-_orthoD * _cosOrthoAngle + _p2[1])
 
-            _orthoP4x = round(-_orthoD * _sinOrthoAngle + _p1[0])
-            _orthoP4y = round(-_orthoD * _cosOrthoAngle + _p1[1])
+    #         _orthoP4x = round(-_orthoD * _sinOrthoAngle + _p1[0])
+    #         _orthoP4y = round(-_orthoD * _cosOrthoAngle + _p1[1])
 
-            try:
-                if self._p > 1:
+    #         try:
+    #             if self._p > 1:
 
-                    _orthoP1x = self.lastOrthoPoint[0]
-                    _orthoP1y = self.lastOrthoPoint[1]
+    #                 _orthoP1x = self.lastOrthoPoint[0]
+    #                 _orthoP1y = self.lastOrthoPoint[1]
 
-                    _orthoP4x = self.lastOrthoPoint[2]
-                    _orthoP4y = self.lastOrthoPoint[3]
+    #                 _orthoP4x = self.lastOrthoPoint[2]
+    #                 _orthoP4y = self.lastOrthoPoint[3]
 
-            except Exception as e:
-                print(e)
+    #         except Exception as e:
+    #             print(e)
 
-            _poly = ((_orthoP1x, _orthoP1y), (_orthoP2x, _orthoP2y), (_orthoP3x, _orthoP3y), (_orthoP4x, _orthoP4y), (_orthoP1x, _orthoP1y))
+    #         _poly = ((_orthoP1x, _orthoP1y), (_orthoP2x, _orthoP2y), (_orthoP3x, _orthoP3y), (_orthoP4x, _orthoP4y), (_orthoP1x, _orthoP1y))
 
-            self.config.draw.polygon(_poly, fill=_lineColor, outline=None)
+    #         self.config.draw.polygon(_poly, fill=_lineColor, outline=None)
 
-            self.lastAngle = _angle
-            self._p += 1
-            self.lastOrthoPoint = [_orthoP2x, _orthoP2y, _orthoP3x, _orthoP3y]
+    #         self.lastAngle = _angle
+    #         self._p += 1
+    #         self.lastOrthoPoint = [_orthoP2x, _orthoP2y, _orthoP3x, _orthoP3y]
 
-            if self._p == len(self.smooth_points):
-                self._p = 0
+    #         if self._p == len(self.smooth_points):
+    #             self._p = 0
 
-            if random.random() < self.changeMarkWidthProb:
-                if not self.attenuating and not self.enlarging:
-                    if random.random() < 0.5:
-                        self.attenuating = True
-                    else:
-                        self.enlarging = True
-                elif random.random() < self.changeMarkWidthProb * 2:
-                    if self.attenuating:
-                        self.enlarging = True
-                        self.attenuating = False
-                    else:
-                        self.enlarging = False
-                        self.attenuating = True
+    #         if random.random() < self.changeMarkWidthProb:
+    #             if not self.attenuating and not self.enlarging:
+    #                 if random.random() < 0.5:
+    #                     self.attenuating = True
+    #                 else:
+    #                     self.enlarging = True
+    #             elif random.random() < self.changeMarkWidthProb * 2:
+    #                 if self.attenuating:
+    #                     self.enlarging = True
+    #                     self.attenuating = False
+    #                 else:
+    #                     self.enlarging = False
+    #                     self.attenuating = True
 
-            if self._w > self.maxMarkWidth:
-                self.enlarging = False
+    #         if self._w > self.maxMarkWidth:
+    #             self.enlarging = False
 
-            if self._w <= self.minMarkWidth:
-                self.attenuating = False
-                self._w = self.minMarkWidth
+    #         if self._w <= self.minMarkWidth:
+    #             self.attenuating = False
+    #             self._w = self.minMarkWidth
 
-            if self.enlarging:
-                self._w += round(1 * self.incrementFactor)
-            if self.attenuating:
-                self._w -= round(1 * self.incrementFactor)
+    #         if self.enlarging:
+    #             self._w += round(1 * self.incrementFactor)
+    #         if self.attenuating:
+    #             self._w -= round(1 * self.incrementFactor)
 
     # ---------------------------------------------- #
     def reconfigure(self):

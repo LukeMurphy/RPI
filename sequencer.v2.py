@@ -10,17 +10,6 @@ import time
 import math
 import random
 
-import noise
-
-from PIL import (
-    Image,
-    ImageChops,
-    ImageDraw,
-    ImageEnhance,
-    ImageFilter,
-    ImageFont,
-    ImageOps,
-)
 from modules import configuration, sequencer_link
 from modules.rendering import appWindow
 from modules.configuration import bcolors, pieceLogger
@@ -89,11 +78,35 @@ def _handle_player_message(sequenceConfig, message):
     _launch_next_player(sequenceConfig, work)
     _kill_old_players(sequenceConfig)
 
+    # remember this piece so it plays first the next time the sequencer starts
+    _write_play_first(sequenceConfig, sequenceConfig.workListManifest[index])
+
+
+def _write_play_first(sequenceConfig, pieceName):
+    # write to a temp file then swap it in, so a power cut mid-write can't leave
+    # a truncated/empty playfirst file behind
+    tmpFile = f"{sequenceConfig.playFirstFile}.tmp"
+    try:
+        with open(tmpFile, "w") as _file:
+            _file.write(pieceName)
+            _file.flush()
+            os.fsync(_file.fileno())
+        os.replace(tmpFile, sequenceConfig.playFirstFile)
+        pieceLogger(f"Sequencer: saved play-first piece {pieceName}", 6, False)
+    except Exception as e:
+        pieceLogger(f"Sequencer: could not write {sequenceConfig.playFirstFile}: {e}", 1)
+
 
 def _select_next_piece(sequenceConfig):
     sequenceConfig.startTime = time.time()
 
-    if sequenceConfig.playInOrder:
+    firstPiece = getattr(sequenceConfig, "firstPieceToPlay", None)
+    if firstPiece is not None:
+        # honour the startup choice (e.g. from seq--playfirst.cfg) once
+        sequenceConfig.firstPieceToPlay = None
+        sequenceConfig.playOrder = firstPiece
+        pieceToPlay = firstPiece
+    elif sequenceConfig.playInOrder:
         sequenceConfig.playOrder = (sequenceConfig.playOrder + 1) % len(sequenceConfig.workList)
         pieceToPlay = sequenceConfig.playOrder
     else:
@@ -268,6 +281,19 @@ def loadSequenceFile():
         # _select_next_piece advances before picking, so start at -1 to open on the first entry
         sequenceConfig.playOrder = -1
 
+
+        # CHECK IF A PLAYFIRST FILE EXISTS...
+        playFirstPiece = ""
+        playFirstPath = argument[0:argument.rfind("/")+1]
+        playFirstFile = f"{playFirstPath}seq--playfirst.cfg"
+        sequenceConfig.playFirstFile = playFirstFile
+        if os.path.isfile(playFirstFile) :
+            pieceLogger(playFirstPath)
+            with open(playFirstFile, "r+") as _file:
+                listOfLines = [line for line in _file]
+            playFirstPiece = listOfLines[0].strip() if listOfLines else ""
+
+
         sequenceConfig.workListManifest = list(workconfig.get("displayconfig", "workList").split(","))
         sequenceConfig.currentPieceDuration = 1
         sequenceConfig.playCount = 0
@@ -305,8 +331,21 @@ def loadSequenceFile():
         sequenceConfig.mainAppWindow.setUp()
         sequenceConfig.mainAppWindow.createMainCanvas()
 
-        pieceToPlay = round(random.SystemRandom().uniform(0, len(sequenceConfig.workList) - 1))
-        pieceToPlay = 0
+        if sequenceConfig.playInOrder :
+            pieceToPlay = 0
+        else :
+            pieceToPlay = round(random.SystemRandom().uniform(0, len(sequenceConfig.workList) - 1))
+
+        if playFirstPiece in sequenceConfig.workListManifest :
+            pieceToPlay = sequenceConfig.workListManifest.index(playFirstPiece)
+        elif playFirstPiece != "" :
+            pieceLogger(f"playfirst piece '{playFirstPiece}' not in workList - ignoring", 1)
+
+        # the first player is actually launched by timeChecker -> _select_next_piece
+        sequenceConfig.firstPieceToPlay = pieceToPlay
+
+        pieceLogger(pieceToPlay,6, True)
+        pieceLogger(sequenceConfig.workList[pieceToPlay],6, False)
         loadWorkConfig(sequenceConfig.workList[pieceToPlay], sequenceConfig)
 
 

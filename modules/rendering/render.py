@@ -165,7 +165,7 @@ def setUp(config):
         )
         if getattr(config, "partOfKeyControlledConfig", False):
             # bind_all so keys reach us whichever widget inside the window has focus
-            root.bind_all("<KeyRelease>", set_animation)
+            root.bind_all("<KeyPress>", set_animation)
             root.bind("<Map>", lambda e: root.after(200, grab_focus))
             root.after(500, grab_focus)
     except Exception as e :

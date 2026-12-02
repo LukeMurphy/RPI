@@ -5,7 +5,7 @@ import machine
 from interstate75 import Interstate75, DISPLAY_INTERSTATE75_64X64
 
 import settings_pieces as psets
-if psets.MODES[psets.MODE] == "random_w_restart":
+if psets.MODES[psets.MODE] == "random":
     import timer_play
 
 if psets.MODES[psets.MODE] == "remote":
@@ -22,7 +22,7 @@ def checkForNewPiece():
         machine.soft_reset()
 
 
-    if psets.MODES[psets.MODE] == "random_w_restart":
+    if psets.MODES[psets.MODE] == "random":
         timer_play.playT2 = time.time()
         deltaTimeToPlay =  timer_play.playT2 - timer_play.playT1
         if deltaTimeToPlay > timer_play.timeToPlay :

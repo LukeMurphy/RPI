@@ -1,0 +1,29 @@
+# Dependencies for player.py
+# Install: pip3 install -r requirements.txt
+
+# Core (always needed)
+pillow
+numpy
+
+# Used by various pieces (loaded at runtime from config "work")
+noise
+matplotlib
+
+# really only used for Voronoi based works like voronoi_particles
+scipy
+
+#only for older versions actionmarks_v2, v2_1 and v3, plus repeatblocks_5
+shapely 
+
+# Renderer-specific (config "rendering")
+pygame          # rendering = pygame
+moviepy<2.0     # rendering = out (uses moviepy.editor, removed in 2.0)
+opencv-python   # rendering = out
+
+# Optional
+# torch         # only pieces/dotgrid.py
+
+# Not installable via pip:
+#   apt install python3-tk python3-pil.imagetk   # rendering = hub (tkinter window)
+#   apt install ffmpeg                            # rendering = out
+#   rgbmatrix: build from https://github.com/hzeller/rpi-rgb-led-matrix   # rendering = hat
